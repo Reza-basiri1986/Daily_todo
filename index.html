@@ -4,12 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0284c7" />
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" href="icons/icon-192.png" type="image/png" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="کارهای روزانه" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
   <title>برنامه کارهای روزانه</title>
   <style>
     :root {
@@ -693,7 +687,6 @@
     <header class="top-header">
       <div id="dateLabel" class="date-display">امروز</div>
       <div class="date-controls">
-        <button id="openWelcomeBtn" type="button" class="nav-btn" title="تغییر نام و پیام خوش‌آمدگویی">نام</button>
         <button id="prevDayBtn" type="button" class="nav-btn">روز قبل</button>
         <button id="goTodayBtn" type="button" class="today-btn hidden">امروز</button>
         <button id="nextDayBtn" type="button" class="nav-btn">فردا</button>
@@ -1775,10 +1768,6 @@
         renderHeader();
       });
 
-      document.getElementById('openWelcomeBtn').addEventListener('click', () => {
-        document.getElementById('welcomeNameInput').value = state.userName || '';
-        document.getElementById('welcomeScreen').classList.remove('hidden');
-      });
 
       document.getElementById('saveWelcomeNameBtn').addEventListener('click', () => {
         const val = document.getElementById('welcomeNameInput').value.trim();
@@ -1926,11 +1915,6 @@
       }
       renderAll();
     })();
-  </script>
-  <script>
-    if ("serviceWorker" in navigator && location.protocol !== "file:") {
-      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(err => console.warn("Service worker registration failed:", err)));
-    }
   </script>
 </body>
 </html>
