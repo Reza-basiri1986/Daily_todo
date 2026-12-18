@@ -578,6 +578,12 @@
       font-size: 0.8rem;
     }
 
+    .schedule-choice.active {
+      background: var(--primary);
+      color: var(--primary-text);
+      border-color: var(--primary);
+    }
+
     /* Jalali Picker */
     .jalali-box {
       background: var(--bg);
@@ -748,6 +754,20 @@
       <h3 id="addModalTitle" class="modal-title">کار جدید</h3>
       <input id="newTaskInput" type="text" class="input-field" placeholder="اسم کار رو بنویس..." autocomplete="off" />
       <div id="suggestionsBox" class="suggestions-box"></div>
+      <div id="addScheduleLabel" class="modal-title" style="font-size:0.88rem;">زمان انجام کار</div>
+      <div class="triple-grid">
+        <button id="addTodayBtn" type="button" class="btn schedule-choice active">امروز</button>
+        <button id="addTomorrowBtn" type="button" class="btn schedule-choice">فردا</button>
+        <button id="addCustomDateBtn" type="button" class="btn schedule-choice">تاریخ مشخص</button>
+      </div>
+      <div id="addCustomDateBox" class="jalali-box">
+        <div class="jalali-selects">
+          <select id="addYearSelect" aria-label="سال"></select>
+          <select id="addMonthSelect" aria-label="ماه"></select>
+          <select id="addDaySelect" aria-label="روز"></select>
+        </div>
+        <input id="addGregorianDateInput" type="date" class="input-field" style="display:none;margin-bottom:8px;" />
+      </div>
       <div class="btn-row">
         <button id="confirmAddTaskBtn" type="button" class="btn btn-primary">ثبت در لیست</button>
         <button type="button" class="btn btn-ghost close-modal-btn" data-i18n="cancel">انصراف</button>
@@ -982,6 +1002,10 @@
           addModalTitle: 'کار جدید',
           newTaskPlaceholder: 'اسم کار رو بنویس...',
           confirmAdd: 'ثبت در لیست',
+          scheduleLabel: 'زمان انجام کار',
+          scheduleToday: 'امروز',
+          scheduleTomorrow: 'فردا',
+          scheduleCustom: 'تاریخ مشخص',
           cancel: 'انصراف',
           progressPlaceholder: 'یادداشت کوتاه یا عدد (اختیاری)',
           repeatTomorrow: 'انجام شد، فردا هم باشه',
@@ -1038,6 +1062,10 @@
           addModalTitle: 'New Task',
           newTaskPlaceholder: 'Task name...',
           confirmAdd: 'Add Task',
+          scheduleLabel: 'Schedule',
+          scheduleToday: 'Today',
+          scheduleTomorrow: 'Tomorrow',
+          scheduleCustom: 'Choose date',
           cancel: 'Cancel',
           progressPlaceholder: 'Short note or number (optional)',
           repeatTomorrow: 'Done, repeat tomorrow',
@@ -1253,6 +1281,10 @@
         document.getElementById('addModalTitle').textContent = dict.addModalTitle;
         document.getElementById('newTaskInput').placeholder = dict.newTaskPlaceholder;
         document.getElementById('confirmAddTaskBtn').textContent = dict.confirmAdd;
+        document.getElementById('addScheduleLabel').textContent = dict.scheduleLabel;
+        document.getElementById('addTodayBtn').textContent = dict.scheduleToday;
+        document.getElementById('addTomorrowBtn').textContent = dict.scheduleTomorrow;
+        document.getElementById('addCustomDateBtn').textContent = dict.scheduleCustom;
 
         document.getElementById('progressNoteInput').placeholder = dict.progressPlaceholder;
         document.getElementById('completeRepeatTomorrowBtn').textContent = dict.repeatTomorrow;
@@ -1270,6 +1302,8 @@
         document.getElementById('gregorianDateInput').style.display = isFa ? 'none' : 'block';
         document.getElementById('moveJalaliSelects').style.display = isFa ? 'grid' : 'none';
         document.getElementById('moveGregorianDateInput').style.display = isFa ? 'none' : 'block';
+        document.getElementById('addCustomDateBox').querySelector('.jalali-selects').style.display = isFa ? 'grid' : 'none';
+        document.getElementById('addGregorianDateInput').style.display = isFa ? 'none' : 'block';
 
         document.getElementById('deleteDoneBtn').textContent = dict.deleteDone;
         document.getElementById('moveTomorrowBtn').textContent = dict.moveTomorrow;
@@ -1578,8 +1612,27 @@
         tenDayTaskId = null;
       }
 
+      let selectedAddSchedule = 'today';
+
+      function setAddSchedule(choice) {
+        selectedAddSchedule = choice;
+        document.getElementById('addTodayBtn').classList.toggle('active', choice === 'today');
+        document.getElementById('addTomorrowBtn').classList.toggle('active', choice === 'tomorrow');
+        document.getElementById('addCustomDateBtn').classList.toggle('active', choice === 'custom');
+        document.getElementById('addCustomDateBox').classList.toggle('open', choice === 'custom');
+      }
+
       function openAddModal() {
         const input = document.getElementById('newTaskInput');
+        setAddSchedule('today');
+        const todayKey = getTodayKey();
+        document.getElementById('addGregorianDateInput').value = todayKey;
+        populateJalaliPicker(
+          document.getElementById('addYearSelect'),
+          document.getElementById('addMonthSelect'),
+          document.getElementById('addDaySelect'),
+          todayKey
+        );
         input.value = '';
         const sugBox = document.getElementById('suggestionsBox');
         sugBox.innerHTML = '';
@@ -1606,10 +1659,24 @@
         const title = input.value.trim();
         if (!title) return;
 
+        let targetDate = getTodayKey();
+        if (selectedAddSchedule === 'tomorrow') {
+          targetDate = addDaysToKey(targetDate, 1);
+        } else if (selectedAddSchedule === 'custom') {
+          targetDate = state.lang === 'fa'
+            ? getDateFromJalaliPicker(
+                document.getElementById('addYearSelect'),
+                document.getElementById('addMonthSelect'),
+                document.getElementById('addDaySelect')
+              )
+            : document.getElementById('addGregorianDateInput').value;
+          if (!targetDate || targetDate < getTodayKey()) return;
+        }
+
         state.tasks.push({
           id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
           title,
-          date: currentViewDate,
+          date: targetDate,
           status: 'todo',
           note: '',
           overdueSince: null,
@@ -1617,6 +1684,7 @@
         });
 
         saveState();
+        currentViewDate = targetDate;
         closeAllModals();
         renderAll();
       }
@@ -1818,6 +1886,9 @@
       });
 
       document.getElementById('openAddBtn').addEventListener('click', openAddModal);
+      document.getElementById('addTodayBtn').addEventListener('click', () => setAddSchedule('today'));
+      document.getElementById('addTomorrowBtn').addEventListener('click', () => setAddSchedule('tomorrow'));
+      document.getElementById('addCustomDateBtn').addEventListener('click', () => setAddSchedule('custom'));
       document.getElementById('confirmAddTaskBtn').addEventListener('click', handleAddTask);
       document.getElementById('newTaskInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') handleAddTask();
